@@ -100,10 +100,39 @@ void main() {
     });
 
     test('shouldReturnTrendById', () async {
-      final trend = await repository.getTrendById(1);
+      final trend = await repository.getTrendById(201);
 
-      expect(trend.id, 1);
+      expect(trend.id, 201);
+      expect(trend.countryCode, 'FR');
       expect(trend.title, isNotEmpty);
+    });
+
+    test('shouldReturnDifferentTrendsForEachCountry', () async {
+      final frTrends = await repository.getCountryTrends('FR');
+      final maTrends = await repository.getCountryTrends('MA');
+      final usTrends = await repository.getCountryTrends('US');
+
+      expect(frTrends, isNotEmpty);
+      expect(maTrends, isNotEmpty);
+      expect(usTrends, isNotEmpty);
+
+      expect(frTrends.every((t) => t.countryCode == 'FR'), isTrue);
+      expect(maTrends.every((t) => t.countryCode == 'MA'), isTrue);
+      expect(usTrends.every((t) => t.countryCode == 'US'), isTrue);
+
+      expect(frTrends.first.title, isNot(equals(maTrends.first.title)));
+      expect(maTrends.first.title, isNot(equals(usTrends.first.title)));
+    });
+
+    test('shouldReturnUniqueTrendsForSpain', () async {
+      final esTrends = await repository.getCountryTrends('ES');
+
+      expect(esTrends.length, greaterThanOrEqualTo(3));
+      expect(esTrends.every((t) => t.countryCode == 'ES'), isTrue);
+      expect(
+        esTrends.any((t) => t.title.contains('Liga') || t.title.contains('Clasico')),
+        isTrue,
+      );
     });
   });
 }

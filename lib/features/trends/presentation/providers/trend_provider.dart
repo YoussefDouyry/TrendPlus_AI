@@ -10,12 +10,16 @@ class HomeData {
   final List<Trend> countryTrends;
   final List<Trend> quickTrends;
   final List<Trend> importantNews;
+  final String countryCode;
+  final String countryName;
 
   const HomeData({
     required this.globalTrends,
     required this.countryTrends,
     required this.quickTrends,
     required this.importantNews,
+    required this.countryCode,
+    required this.countryName,
   });
 }
 
@@ -65,6 +69,10 @@ class HomeNotifier extends StateNotifier<ViewState<HomeData>> {
           countryTrends: country,
           quickTrends: quick,
           importantNews: important.take(5).toList(),
+          countryCode: _countryCode,
+          countryName: country.isNotEmpty
+              ? country.first.countryName
+              : _countryCode,
         ),
       );
     } catch (e) {
@@ -125,9 +133,10 @@ class ExploreFilters {
 
 class ExploreNotifier extends StateNotifier<ViewState<List<Trend>>> {
   final TrendRepository _repository;
+  final String _userCountryCode;
   ExploreFilters _filters;
 
-  ExploreNotifier(this._repository, this._filters)
+  ExploreNotifier(this._repository, this._filters, this._userCountryCode)
       : super(ViewState.initial()) {
     load();
   }
@@ -142,8 +151,11 @@ class ExploreNotifier extends StateNotifier<ViewState<List<Trend>>> {
         trends = await _repository.getCountryTrends(_filters.countryCode!);
       } else {
         trends = await _repository.getGlobalTrends();
-        final countryTrends = await _repository.getCountryTrends('FR');
-        trends = [...trends, ...countryTrends];
+        if (_userCountryCode != 'WORLD') {
+          final countryTrends =
+              await _repository.getCountryTrends(_userCountryCode);
+          trends = [...trends, ...countryTrends];
+        }
       }
 
       trends = _applyFilters(trends);
@@ -215,7 +227,8 @@ final exploreProvider =
     StateNotifierProvider<ExploreNotifier, ViewState<List<Trend>>>((ref) {
   final repository = ref.watch(trendRepositoryProvider);
   final filters = ref.watch(exploreFiltersProvider);
-  return ExploreNotifier(repository, filters);
+  final userCountry = ref.watch(preferencesProvider).mainCountryCode;
+  return ExploreNotifier(repository, filters, userCountry);
 });
 
 class TrendDetailNotifier extends StateNotifier<ViewState<Trend>> {

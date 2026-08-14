@@ -98,10 +98,33 @@ class PreferencesNotifier extends StateNotifier<UserPreferences> {
   }
 }
 
-final onboardingCompletedProvider = FutureProvider<bool>((ref) async {
-  final prefs = await ref.watch(sharedPreferencesProvider.future);
-  return LocalStorageService(prefs).isOnboardingCompleted;
+final onboardingDoneProvider =
+    StateNotifierProvider<OnboardingDoneNotifier, bool>((ref) {
+  return OnboardingDoneNotifier(ref);
 });
+
+class OnboardingDoneNotifier extends StateNotifier<bool> {
+  final Ref _ref;
+
+  OnboardingDoneNotifier(this._ref) : super(false) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await _ref.read(sharedPreferencesProvider.future);
+    state = LocalStorageService(prefs).isOnboardingCompleted;
+  }
+
+  Future<void> complete() async {
+    final storage = _ref.read(localStorageProvider);
+    await storage.setOnboardingCompleted(true);
+    state = true;
+  }
+
+  Future<void> reset() async {
+    state = false;
+  }
+}
 
 final onboardingNotifierProvider =
     Provider<OnboardingNotifier>((ref) => OnboardingNotifier(ref));
@@ -112,8 +135,6 @@ class OnboardingNotifier {
   OnboardingNotifier(this._ref);
 
   Future<void> completeOnboarding() async {
-    final storage = _ref.read(localStorageProvider);
-    await storage.setOnboardingCompleted(true);
-    _ref.invalidate(onboardingCompletedProvider);
+    await _ref.read(onboardingDoneProvider.notifier).complete();
   }
 }

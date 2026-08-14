@@ -124,6 +124,7 @@ class ProfileScreen extends ConsumerWidget {
               );
               if (confirmed == true && context.mounted) {
                 await ref.read(preferencesProvider.notifier).resetPreferences();
+                await ref.read(onboardingDoneProvider.notifier).reset();
                 if (context.mounted) {
                   context.go('/onboarding');
                 }

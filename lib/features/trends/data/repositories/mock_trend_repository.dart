@@ -11,17 +11,23 @@ class MockTrendRepository implements TrendRepository {
   @override
   Future<List<Trend>> getGlobalTrends() async {
     await _simulateDelay();
-    return MockTrendData.trends
-        .where((t) => t.countryCode == 'WORLD')
-        .toList();
+    return MockTrendData.globalTrends;
   }
 
   @override
   Future<List<Trend>> getCountryTrends(String countryCode) async {
     await _simulateDelay();
-    return MockTrendData.trends
-        .where((t) => t.countryCode == countryCode)
-        .toList();
+    // GET /api/trends/country/{countryCode}
+    if (countryCode == 'WORLD') {
+      // Aperçu régional : une tendance phare par pays
+      return MockTrendData.countries
+          .where((c) => c.code != 'WORLD')
+          .map((c) => MockTrendData.forCountry(c.code))
+          .where((list) => list.isNotEmpty)
+          .map((list) => list.first)
+          .toList();
+    }
+    return MockTrendData.forCountry(countryCode);
   }
 
   @override
@@ -30,12 +36,11 @@ class MockTrendRepository implements TrendRepository {
     required List<String> categories,
   }) async {
     await _simulateDelay();
-    return MockTrendData.trends
-        .where(
-          (t) =>
-              categories.contains(t.category) ||
-              t.countryCode == countryCode,
-        )
+    final countryTrends = MockTrendData.forCountry(countryCode);
+    if (categories.isEmpty) return countryTrends;
+
+    return countryTrends
+        .where((t) => categories.contains(t.category))
         .toList();
   }
 

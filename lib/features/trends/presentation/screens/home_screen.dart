@@ -96,7 +96,9 @@ class HomeScreen extends ConsumerWidget {
             if (data.countryTrends.isNotEmpty)
               _section(
                 context,
-                '📍 Tendances de mon pays',
+                data.countryCode == 'WORLD'
+                    ? '📍 Tendances régionales'
+                    : '📍 Tendances — ${data.countryName}',
                 data.countryTrends,
               ),
             if (data.quickTrends.isNotEmpty)

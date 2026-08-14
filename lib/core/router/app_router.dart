@@ -8,19 +8,19 @@ import '../../features/trends/presentation/screens/trend_detail_screen.dart';
 import '../widgets/main_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final onboardingAsync = ref.watch(onboardingCompletedProvider);
-
-  return GoRouter(
-    initialLocation: '/',
+  final router = GoRouter(
+    initialLocation: '/onboarding',
     redirect: (context, state) {
-      final isOnboardingDone = onboardingAsync.value ?? false;
-      final location = state.matchedLocation;
+      final isOnboardingDone = ref.read(onboardingDoneProvider);
+      final location = state.uri.path;
 
       final isOnboardingRoute = location == '/onboarding' ||
           location == '/country-selection' ||
           location == '/category-selection';
 
-      if (onboardingAsync.isLoading) return null;
+      if (location == '/') {
+        return isOnboardingDone ? '/home' : '/onboarding';
+      }
 
       if (!isOnboardingDone && !isOnboardingRoute) {
         return '/onboarding';
@@ -30,44 +30,45 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/home';
       }
 
-      if (location == '/') {
-        return isOnboardingDone ? '/home' : '/onboarding';
-      }
-
       return null;
     },
     routes: [
       GoRoute(
+        path: '/',
+        redirect: (_, __) =>
+            ref.read(onboardingDoneProvider) ? '/home' : '/onboarding',
+      ),
+      GoRoute(
         path: '/onboarding',
-        builder: (_, _) => const OnboardingScreen(),
+        builder: (_, __) => const OnboardingScreen(),
       ),
       GoRoute(
         path: '/country-selection',
-        builder: (_, _) => const CountrySelectionScreen(),
+        builder: (_, __) => const CountrySelectionScreen(),
       ),
       GoRoute(
         path: '/category-selection',
-        builder: (_, _) => const CategorySelectionScreen(),
+        builder: (_, __) => const CategorySelectionScreen(),
       ),
       GoRoute(
         path: '/home',
-        builder: (_, _) => const MainShell(initialIndex: 0),
+        builder: (_, __) => const MainShell(initialIndex: 0),
       ),
       GoRoute(
         path: '/explore',
-        builder: (_, _) => const MainShell(initialIndex: 1),
+        builder: (_, __) => const MainShell(initialIndex: 1),
       ),
       GoRoute(
         path: '/search',
-        builder: (_, _) => const MainShell(initialIndex: 2),
+        builder: (_, __) => const MainShell(initialIndex: 2),
       ),
       GoRoute(
         path: '/alerts',
-        builder: (_, _) => const MainShell(initialIndex: 3),
+        builder: (_, __) => const MainShell(initialIndex: 3),
       ),
       GoRoute(
         path: '/profile',
-        builder: (_, _) => const MainShell(initialIndex: 4),
+        builder: (_, __) => const MainShell(initialIndex: 4),
       ),
       GoRoute(
         path: '/trend/:id',
@@ -83,4 +84,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ),
   );
+
+  ref.listen(onboardingDoneProvider, (_, __) {
+    router.refresh();
+  });
+
+  return router;
 });
